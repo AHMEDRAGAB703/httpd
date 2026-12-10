@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/app.js" defer></script>
+<title>About &middot; chttpd</title>
+</head>
+<body>
+<header class="nav"><div class="container nav-inner">
+<a class="brand" href="/"><span class="logo"></span><span class="t">chttpd</span></a>
+<nav class="links"><a href="/" data-nav>Home</a><a href="/dashboard.html" data-nav>Dashboard</a><a href="/about.html" data-nav>About</a></nav>
+<button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" type="button"></button>
+</div></header>
+<main class="container">
+<section class="section" style="padding-top:3rem">
+<h2>How it works</h2>
+<p class="sub">The life of a request inside chttpd.</p>
+<div class="flow">
+<div class="step">Client<small>TCP connect</small></div><span class="arrow">&rarr;</span>
+<div class="step">Accept loop<small>poll + accept4</small></div><span class="arrow">&rarr;</span>
+<div class="step">Worker thread<small>one per connection</small></div><span class="arrow">&rarr;</span>
+<div class="step">Parser<small>strict HTTP/1.1</small></div><span class="arrow">&rarr;</span>
+<div class="step">Router<small>methods, paths</small></div><span class="arrow">&rarr;</span>
+<div class="step">Response<small>headers + body</small></div>
+</div>
+</section>
+
+<section class="section">
+<div class="grid cols-2">
+<div class="card">
+<h3>Supported methods</h3>
+<div class="table-wrap"><table>
+<tbody>
+<tr><td><span class="badge GET">GET</span></td><td>Serve a file, or <code>/api/stats</code> as JSON</td></tr>
+<tr><td><span class="badge HEAD">HEAD</span></td><td>Same headers as GET, no body</td></tr>
+<tr><td><span class="badge OPTIONS">OPTIONS</span></td><td>Returns 204 with an Allow header</td></tr>
+<tr><td><span class="badge POST">POST</span></td><td>405 Method Not Allowed</td></tr>
+<tr><td><span class="badge">other</span></td><td>501 Not Implemented</td></tr>
+</tbody></table></div>
+</div>
+<div class="card">
+<h3>Status codes</h3>
+<div class="table-wrap"><table>
+<tbody>
+<tr><td><span class="pill s2">200</span></td><td>OK</td></tr>
+<tr><td><span class="pill s3">304</span></td><td>Not Modified (If-Modified-Since)</td></tr>
+<tr><td><span class="pill s4">400 403 404 405 408 413 414</span></td><td>Client errors</td></tr>
+<tr><td><span class="pill s5">501 503 505</span></td><td>Unsupported or overloaded</td></tr>
+</tbody></table></div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<h2>Project layout</h2>
+<p class="sub">Small modules with one job each.</p>
+<div class="grid cols-3">
+<div class="card"><h3><code>src/http.c</code></h3><p>Request parser, URL decoding, safe path resolution, MIME types and time helpers.</p></div>
+<div class="card"><h3><code>src/server.c</code></h3><p>Listening socket, accept loop, worker threads, routing and static file delivery.</p></div>
+<div class="card"><h3><code>src/response.c</code></h3><p>Status line and header building, reliable sends, styled error pages.</p></div>
+<div class="card"><h3><code>src/stats.c</code></h3><p>Thread-safe counters and the recent request log behind the dashboard.</p></div>
+<div class="card"><h3><code>tests/</code></h3><p>Parser unit tests and integration tests against a live forked server.</p></div>
+<div class="card"><h3><code>www/</code></h3><p>This website: the landing page, dashboard and shared assets.</p></div>
+</div>
+</section>
+
+<section class="section">
+<h2>Limits</h2>
+<div class="card">
+<p>Maximum request size 64 KB &middot; 64 headers &middot; 2 KB target &middot; 256 concurrent connections &middot; 100 requests per connection &middot; 5 s receive timeout. Chunked request bodies, Range requests and TLS are not supported.</p>
+</div>
+</section>
+</main>
+<footer><div class="container">chttpd &middot; HTTP/1.1 server written in C &middot; Systems Programming project</div></footer>
+</body>
+</html>

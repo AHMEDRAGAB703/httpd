@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/app.js" defer></script>
+<title>chttpd &middot; HTTP/1.1 Server in C</title>
+</head>
+<body>
+<header class="nav"><div class="container nav-inner">
+<a class="brand" href="/"><span class="logo"></span><span class="t">chttpd</span></a>
+<nav class="links"><a href="/" data-nav>Home</a><a href="/dashboard.html" data-nav>Dashboard</a><a href="/about.html" data-nav>About</a></nav>
+<button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" type="button"></button>
+</div></header>
+<main>
+<section class="hero">
+<div class="container">
+<span class="eyebrow"><span id="live-dot" class="dot"></span> Server is running</span>
+<h1>A fast <span class="grad">HTTP/1.1 server</span><br>written in pure C</h1>
+<p class="lead">Persistent connections, request pipelining, safe static file serving and a live dashboard, built on POSIX sockets and threads with zero dependencies.</p>
+<div class="cta">
+<a class="btn btn-primary" href="/dashboard.html">Open dashboard &rarr;</a>
+<a class="btn" href="/about.html">How it works</a>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="container grid cols-3">
+<div class="card stat"><div class="label">Requests served</div><div class="value" id="live-requests">&ndash;</div></div>
+<div class="card stat"><div class="label">Uptime</div><div class="value" id="live-uptime">&ndash;</div></div>
+<div class="card stat"><div class="label">Data sent</div><div class="value" id="live-data">&ndash;</div></div>
+</div>
+</section>
+
+<section class="section">
+<div class="container">
+<h2>Built the right way</h2>
+<p class="sub">Everything you expect from a small, correct web server.</p>
+<div class="grid cols-3">
+<div class="card feature"><div class="ico">&#9889;</div><h3>Keep-alive &amp; pipelining</h3><p>Multiple requests per connection, answered in order, with a per-connection request limit.</p></div>
+<div class="card feature"><div class="ico">&#128274;</div><h3>Path traversal safe</h3><p>Percent-decoding, <code>..</code> rejection and symlink escape checks keep files inside the web root.</p></div>
+<div class="card feature"><div class="ico">&#129534;</div><h3>Strict parser</h3><p>Validates request line, headers, Host, Content-Length and rejects malformed or oversized input.</p></div>
+<div class="card feature"><div class="ico">&#128260;</div><h3>Conditional GET</h3><p>Last-Modified and If-Modified-Since support with 304 Not Modified responses.</p></div>
+<div class="card feature"><div class="ico">&#129525;</div><h3>Multi-threaded</h3><p>One detached worker thread per connection, connection cap, send and receive timeouts.</p></div>
+<div class="card feature"><div class="ico">&#9989;</div><h3>Tested</h3><p>Unit tests and a full integration suite run against a real server, plus a sanitizer build.</p></div>
+</div>
+</div>
+</section>
+
+<section class="section">
+<div class="container">
+<h2>Run it</h2>
+<p class="sub">Two commands from the project folder.</p>
+<div class="terminal">
+<div class="bar"><i></i><i></i><i></i></div>
+<pre><span class="c"># build and test</span>
+<span class="p">$</span> make test
+
+<span class="c"># start the server</span>
+<span class="p">$</span> make run PORT=8080 ROOT=www</pre>
+</div>
+</div>
+</section>
+</main>
+<footer><div class="container">chttpd &middot; HTTP/1.1 server written in C &middot; Systems Programming project</div></footer>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/app.js" defer></script>
+<script src="/assets/dashboard.js" defer></script>
+<title>Dashboard &middot; chttpd</title>
+</head>
+<body>
+<header class="nav"><div class="container nav-inner">
+<a class="brand" href="/"><span class="logo"></span><span class="t">chttpd</span></a>
+<nav class="links"><a href="/" data-nav>Home</a><a href="/dashboard.html" data-nav>Dashboard</a><a href="/about.html" data-nav>About</a></nav>
+<button id="theme-toggle" class="icon-btn" aria-label="Toggle theme" type="button"></button>
+</div></header>
+<main class="container">
+<section class="section">
+<div class="card-head">
+<div>
+<h2 style="margin:0">Live dashboard</h2>
+<p class="sub" style="margin:0">Updates every second from <code>/api/stats</code></p>
+</div>
+<span class="eyebrow"><span id="conn-dot" class="dot"></span> <span id="conn-text">Connecting</span></span>
+</div>
+</section>
+
+<section class="grid cols-3">
+<div class="card stat"><div class="label">Uptime</div><div class="value" id="s-uptime">&ndash;</div></div>
+<div class="card stat"><div class="label">Active connections</div><div class="value" id="s-active">&ndash;</div></div>
+<div class="card stat"><div class="label">Total requests</div><div class="value" id="s-requests">&ndash;</div></div>
+<div class="card stat"><div class="label">Requests / sec</div><div class="value" id="s-rps">&ndash;</div></div>
+<div class="card stat"><div class="label">Data sent</div><div class="value" id="s-bytes">&ndash;</div></div>
+<div class="card stat"><div class="label">Connections opened</div><div class="value" id="s-conns">&ndash;</div></div>
+</section>
+
+<section class="grid cols-2" style="margin-top:1rem">
+<div class="card">
+<div class="card-head"><h3>Throughput</h3><span class="badge" id="rps-max">peak 0 req/s</span></div>
+<svg class="spark" viewBox="0 0 300 100" preserveAspectRatio="none" aria-label="Requests per second">
+<defs><linearGradient id="sg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent)" stop-opacity=".35"/><stop offset="1" stop-color="var(--accent)" stop-opacity="0"/></linearGradient></defs>
+<polygon id="spark-area" fill="url(#sg)" points="0,100 300,100"/>
+<polyline id="spark-line" fill="none" stroke="var(--accent)" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" points="0,96 300,96"/>
+</svg>
+</div>
+<div class="card">
+<div class="card-head"><h3>Responses by class</h3></div>
+<div class="stackbar"><span id="bar-2" class="c2" style="width:0"></span><span id="bar-3" class="c3" style="width:0"></span><span id="bar-4" class="c4" style="width:0"></span><span id="bar-5" class="c5" style="width:0"></span></div>
+<div class="legend">
+<div><i class="c2"></i>2xx Success<b id="cnt-2">0</b></div>
+<div><i class="c3"></i>3xx Redirect / cached<b id="cnt-3">0</b></div>
+<div><i class="c4"></i>4xx Client error<b id="cnt-4">0</b></div>
+<div><i class="c5"></i>5xx Server error<b id="cnt-5">0</b></div>
+</div>
+</div>
+</section>
+
+<section class="card" style="margin-top:1rem">
+<div class="card-head"><h3>Recent requests</h3><span class="badge">last 30</span></div>
+<div class="table-wrap">
+<table>
+<thead><tr><th>Time</th><th>Client</th><th>Method</th><th>Path</th><th>Status</th><th style="text-align:right">Size</th></tr></thead>
+<tbody id="recent-body"></tbody>
+</table>
+<div id="recent-empty" class="empty">No requests yet. Open a page or use the tester below.</div>
+</div>
+</section>
+
+<section class="card" style="margin-top:1rem">
+<div class="card-head"><h3>Request tester</h3></div>
+<div class="tester-form">
+<select id="t-method" aria-label="Method"><option>GET</option><option>HEAD</option><option>OPTIONS</option><option>POST</option><option>DELETE</option></select>
+<input id="t-path" type="text" value="/" aria-label="Path" spellcheck="false" autocomplete="off">
+<button id="t-send" class="btn btn-primary" type="button">Send</button>
+</div>
+<div class="chips">
+<button class="chip" type="button" data-path="/">GET /</button>
+<button class="chip" type="button" data-path="/about.html">GET /about.html</button>
+<button class="chip" type="button" data-path="/assets/style.css">GET style.css</button>
+<button class="chip" type="button" data-path="/missing">GET /missing (404)</button>
+<button class="chip" type="button" data-method="POST" data-path="/">POST / (405)</button>
+<button class="chip" type="button" data-method="OPTIONS" data-path="/">OPTIONS /</button>
+<button class="chip" type="button" data-method="HEAD" data-path="/">HEAD /</button>
+</div>
+<div class="meta"><span id="t-status" class="pill s2">&ndash;</span><span id="t-text">Send a request to see the response.</span></div>
+<div class="result">
+<div><h4>Response headers</h4><pre class="out" id="t-headers"></pre></div>
+<div><h4>Body</h4><pre class="out" id="t-body"></pre></div>
+</div>
+</section>
+</main>
+<footer><div class="container">chttpd &middot; HTTP/1.1 server written in C &middot; Systems Programming project</div></footer>
+</body>
+</html>
