@@ -375,6 +375,21 @@ static void test_stats_endpoint(void)
     free(r);
 }
 
+static void test_error_bytes_counted(void)
+{
+    char *r = exchange("GET /bytes-check HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n", NULL);
+    CHECK(body_of(r) != NULL);
+    char want[128];
+    snprintf(want, sizeof want, "\"path\":\"/bytes-check\",\"status\":404,\"bytes\":%zu}",
+             body_of(r) ? strlen(body_of(r)) : 0);
+    free(r);
+    usleep(50000);
+
+    r = exchange("GET /api/stats HTTP/1.1\r\nHost: t\r\nConnection: close\r\n\r\n", NULL);
+    CHECK(contains(r, want));
+    free(r);
+}
+
 static void *client_thread(void *arg)
 {
     int *result = arg;
@@ -421,6 +436,7 @@ static void run_all(void)
     test_conditional_get();
     test_large_file();
     test_stats_endpoint();
+    test_error_bytes_counted();
     test_concurrency();
 }
 

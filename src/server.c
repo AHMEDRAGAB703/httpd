@@ -48,9 +48,14 @@ static int is_known_method(const char *m)
     return 0;
 }
 
-static int send_error_status(int fd, int status, int keep, int head_only, const char *extra)
+static int send_error_status(int fd, int status, int keep, int head_only, const char *extra,
+                             long long *sent)
 {
-    return http_send_error(fd, status, keep, head_only, extra) < 0 ? -1 : status;
+    int n = http_send_error(fd, status, keep, head_only, extra);
+    if (n < 0)
+        return -1;
+    *sent = n;
+    return status;
 }
 
 static int handle_request(int fd, const char *root, const http_request_t *req, int keep,
@@ -65,15 +70,15 @@ static int handle_request(int fd, const char *root, const http_request_t *req, i
         if (strcmp(req->method, "OPTIONS") == 0)
             return http_send_head(fd, 204, keep, NULL, -1, allow) < 0 ? -1 : 204;
         if (is_known_method(req->method))
-            return send_error_status(fd, 405, keep, 0, allow);
-        return send_error_status(fd, 501, keep, 0, NULL);
+            return send_error_status(fd, 405, keep, 0, allow, sent);
+        return send_error_status(fd, 501, keep, 0, NULL, sent);
     }
 
     if (strcmp(req->path, "/api/stats") == 0) {
         char json[16384];
         size_t n = stats_json(json, sizeof json, atomic_load(&active_connections));
         if (n == 0)
-            return send_error_status(fd, 500, keep, is_head, NULL);
+            return send_error_status(fd, 500, keep, is_head, NULL, sent);
         if (http_send_head(fd, 200, keep, "application/json", (long long)n,
                            "Cache-Control: no-store\r\n") < 0)
             return -1;
@@ -88,19 +93,19 @@ static int handle_request(int fd, const char *root, const http_request_t *req, i
     char path[PATH_MAX];
     switch (http_resolve_path(root, req->path, path, sizeof path)) {
     case HTTP_PATH_OK: break;
-    case HTTP_PATH_BAD: return send_error_status(fd, 400, keep, is_head, NULL);
-    case HTTP_PATH_FORBIDDEN: return send_error_status(fd, 403, keep, is_head, NULL);
-    default: return send_error_status(fd, 404, keep, is_head, NULL);
+    case HTTP_PATH_BAD: return send_error_status(fd, 400, keep, is_head, NULL, sent);
+    case HTTP_PATH_FORBIDDEN: return send_error_status(fd, 403, keep, is_head, NULL, sent);
+    default: return send_error_status(fd, 404, keep, is_head, NULL, sent);
     }
 
     int f = open(path, O_RDONLY | O_CLOEXEC);
     if (f < 0)
-        return send_error_status(fd, errno == EACCES ? 403 : 404, keep, is_head, NULL);
+        return send_error_status(fd, errno == EACCES ? 403 : 404, keep, is_head, NULL, sent);
 
     struct stat st;
     if (fstat(f, &st) != 0 || !S_ISREG(st.st_mode)) {
         close(f);
-        return send_error_status(fd, 404, keep, is_head, NULL);
+        return send_error_status(fd, 404, keep, is_head, NULL, sent);
     }
 
     char lm[64];

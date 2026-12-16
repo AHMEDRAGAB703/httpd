@@ -85,5 +85,5 @@ int http_send_error(int fd, int status, int keep_alive, int head_only,
         return -1;
     if (head_only)
         return 0;
-    return http_send_all(fd, body, (size_t)n);
+    return http_send_all(fd, body, (size_t)n) < 0 ? -1 : n;
 }
