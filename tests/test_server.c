@@ -440,9 +440,11 @@ static void run_all(void)
     test_concurrency();
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
     signal(SIGPIPE, SIG_IGN);
+    if (argc > 1 && strcmp(argv[1], "pool") == 0)
+        server_pool_size = 2; /* fewer workers than the 16 concurrent clients: forces queueing */
 
     char tmpl[] = "/tmp/chttpd_it_XXXXXX";
     char *base = mkdtemp(tmpl);
@@ -507,6 +509,7 @@ int main(void)
     if (system(cmd) != 0)
         fprintf(stderr, "cleanup failed\n");
 
-    printf("test_server: %d checks, %d failures\n", checks, failures);
+    printf("test_server (%s): %d checks, %d failures\n", server_pool_size ? "pool" : "thread per connection",
+           checks, failures);
     return failures ? 1 : 0;
 }

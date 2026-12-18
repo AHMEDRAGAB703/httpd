@@ -41,6 +41,7 @@ $(BUILD):
 test: $(TEST_BINS)
 	./$(BUILD)/test_http
 	./$(BUILD)/test_server
+	./$(BUILD)/test_server pool
 
 run: $(BIN)
 	./$(BIN) -p $(PORT) -r $(ROOT)

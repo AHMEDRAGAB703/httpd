@@ -17,7 +17,7 @@ static void on_signal(int sig)
 
 static void usage(const char *prog)
 {
-    fprintf(stderr, "usage: %s [-p port] [-r document_root] [-q]\n", prog);
+    fprintf(stderr, "usage: %s [-p port] [-r document_root] [-t pool_threads] [-q]\n", prog);
 }
 
 int main(int argc, char **argv)
@@ -27,7 +27,7 @@ int main(int argc, char **argv)
     int quiet = 0;
     int opt;
 
-    while ((opt = getopt(argc, argv, "p:r:qh")) != -1) {
+    while ((opt = getopt(argc, argv, "p:r:t:qh")) != -1) {
         switch (opt) {
         case 'p':
             port = atoi(optarg);
@@ -38,6 +38,13 @@ int main(int argc, char **argv)
             break;
         case 'r':
             root = optarg;
+            break;
+        case 't':
+            server_pool_size = atoi(optarg);
+            if (server_pool_size < 0 || server_pool_size > SERVER_MAX_POOL) {
+                fprintf(stderr, "invalid pool size: %s\n", optarg);
+                return 2;
+            }
             break;
         case 'q':
             quiet = 1;
@@ -71,6 +78,10 @@ int main(int argc, char **argv)
 
     server_log_enabled = !quiet;
     fprintf(stderr, "chttpd listening on http://0.0.0.0:%d serving %s\n", bound, real);
+    if (server_pool_size > 0)
+        fprintf(stderr, "mode: thread pool with %d workers\n", server_pool_size);
+    else
+        fprintf(stderr, "mode: one thread per connection\n");
 
     int rc = server_serve(lfd, real, &stop_flag);
     close(lfd);

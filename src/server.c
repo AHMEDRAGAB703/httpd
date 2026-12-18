@@ -21,6 +21,7 @@
 #include "stats.h"
 
 int server_log_enabled = 0;
+int server_pool_size = 0;
 
 static atomic_int active_connections;
 
@@ -226,6 +227,55 @@ static void *worker(void *arg)
     return NULL;
 }
 
+/* ---- thread pool: a fixed group of workers taking connections from a queue ---- */
+
+typedef struct {
+    conn_t *items[SERVER_MAX_CONNECTIONS];
+    int head;
+    int count;
+    int quit;
+    pthread_mutex_t lock;
+    pthread_cond_t cond;
+} queue_t;
+
+static queue_t queue = {.lock = PTHREAD_MUTEX_INITIALIZER, .cond = PTHREAD_COND_INITIALIZER};
+
+static int queue_push(conn_t *c)
+{
+    int ok = 0;
+    pthread_mutex_lock(&queue.lock);
+    if (queue.count < SERVER_MAX_CONNECTIONS) {
+        queue.items[(queue.head + queue.count) % SERVER_MAX_CONNECTIONS] = c;
+        queue.count++;
+        ok = 1;
+        pthread_cond_signal(&queue.cond);
+    }
+    pthread_mutex_unlock(&queue.lock);
+    return ok ? 0 : -1;
+}
+
+static void *pool_worker(void *arg)
+{
+    (void)arg;
+    for (;;) {
+        pthread_mutex_lock(&queue.lock);
+        while (queue.count == 0 && !queue.quit)
+            pthread_cond_wait(&queue.cond, &queue.lock);
+        if (queue.count == 0) {
+            pthread_mutex_unlock(&queue.lock);
+            return NULL;
+        }
+        conn_t *c = queue.items[queue.head];
+        queue.head = (queue.head + 1) % SERVER_MAX_CONNECTIONS;
+        queue.count--;
+        pthread_mutex_unlock(&queue.lock);
+
+        serve_connection(c->fd, c->root, c->peer);
+        free(c);
+        atomic_fetch_sub(&active_connections, 1);
+    }
+}
+
 int server_listen(int port, int *bound_port)
 {
     stats_init();
@@ -264,6 +314,26 @@ int server_serve(int listen_fd, const char *root, volatile sig_atomic_t *stop)
         return -1;
     }
 
+    pthread_t *pool = NULL;
+    int pool_n = 0;
+    if (server_pool_size > 0) {
+        queue.head = 0;
+        queue.count = 0;
+        queue.quit = 0;
+        pool = malloc((size_t)server_pool_size * sizeof *pool);
+        if (!pool)
+            return -1;
+        for (int i = 0; i < server_pool_size; i++) {
+            if (pthread_create(&pool[pool_n], NULL, pool_worker, NULL) != 0)
+                break;
+            pool_n++;
+        }
+        if (pool_n == 0) {
+            free(pool);
+            return -1;
+        }
+    }
+
     struct pollfd pfd = {.fd = listen_fd, .events = POLLIN, .revents = 0};
     while (!*stop) {
         if (poll(&pfd, 1, 200) <= 0)
@@ -299,6 +369,15 @@ int server_serve(int listen_fd, const char *root, volatile sig_atomic_t *stop)
         snprintf(c->peer, sizeof c->peer, "%s:%u", ip, ntohs(sa.sin_port));
 
         atomic_fetch_add(&active_connections, 1);
+        if (pool) {
+            if (queue_push(c) < 0) {
+                atomic_fetch_sub(&active_connections, 1);
+                http_send_error(cfd, 503, 0, 0, NULL);
+                close(cfd);
+                free(c);
+            }
+            continue;
+        }
         pthread_t tid;
         pthread_attr_t attr;
         pthread_attr_init(&attr);
@@ -313,5 +392,15 @@ int server_serve(int listen_fd, const char *root, volatile sig_atomic_t *stop)
 
     for (int i = 0; i < 100 && atomic_load(&active_connections) > 0; i++)
         usleep(50000);
+
+    if (pool) {
+        pthread_mutex_lock(&queue.lock);
+        queue.quit = 1;
+        pthread_cond_broadcast(&queue.cond);
+        pthread_mutex_unlock(&queue.lock);
+        for (int i = 0; i < pool_n; i++)
+            pthread_join(pool[i], NULL);
+        free(pool);
+    }
     return 0;
 }
